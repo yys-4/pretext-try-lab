@@ -1,6 +1,9 @@
 # pretext-try-lab
 
 > An experimental lab implementing Cheng Lou's `@chenglou/pretext` for a zero-reflow editorial magazine using Astro.
+> 
+> **🌐 Live Demo:** [https://pretext-magazine-e9765269374d.herokuapp.com](https://pretext-magazine-e9765269374d.herokuapp.com/)
+
 
 This project is a personal proof-of-concept that explores what becomes possible when you hand off typography and layout to a deterministic text library — instead of relying on the browser's layout engine and expensive DOM measurements.
 
