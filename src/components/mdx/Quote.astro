@@ -1,0 +1,26 @@
+---
+/**
+ * Quote.astro — MDX shortcode untuk kutipan (wrapper ShrinkBubble)
+ * 
+ * Usage dalam MDX:
+ * <Quote attribution="— QS Al-Mu'minun 23:99-100">
+ *   "Until, when death comes to one of them..."
+ * </Quote>
+ */
+
+import ShrinkBubble from '../ShrinkBubble.astro'
+
+interface Props {
+  attribution?: string
+  maxWidth?: number
+}
+
+const { attribution, maxWidth = 600 } = Astro.props
+
+// Dapatkan konten dari slot dan convert ke string
+const slotContent = await Astro.slots.render('default')
+// Bersihkan HTML tags dan trim whitespace
+const quote = slotContent.replace(/<[^>]*>/g, '').trim()
+---
+
+<ShrinkBubble quote={quote} attribution={attribution} maxWidth={maxWidth} />

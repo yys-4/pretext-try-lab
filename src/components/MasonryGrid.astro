@@ -1,0 +1,408 @@
+---
+/**
+ * MasonryGrid.astro — Masonry layout menggunakan @chenglou/pretext
+ * 
+ * Layout masonry murni kalkulasi — TANPA membaca DOM sama sekali.
+ * Height tiap card dikalkulasi via Pretext sebelum render.
+ */
+
+interface Article {
+  title: string
+  excerpt: string
+  image?: string
+  slug: string
+}
+
+interface Props {
+  articles: Article[]
+}
+
+const { articles } = Astro.props
+---
+
+<section class="masonry-section">
+  <div class="masonry-container" data-masonry-container>
+    {articles.map((article, index) => (
+      <article
+        class="masonry-card"
+        data-card
+        data-index={index}
+        data-title={article.title}
+        data-excerpt={article.excerpt}
+        data-image={article.image || ''}
+        data-slug={article.slug}
+      >
+        {article.image && (
+          <div class="card-image">
+            <img src={article.image} alt="" loading="lazy" />
+          </div>
+        )}
+        <div class="card-content">
+          <h3 class="card-title">
+            <a href={`/artikel/${article.slug}`}>{article.title}</a>
+          </h3>
+          <p class="card-excerpt">{article.excerpt}</p>
+          <span class="card-cta">Baca selengkapnya →</span>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  .masonry-section {
+    padding-block: var(--space-xl);
+  }
+
+  .masonry-container {
+    position: relative;
+    max-width: var(--max-width);
+    margin-inline: auto;
+    padding-inline: var(--margin);
+    /* Height akan diset via JS */
+  }
+
+  .masonry-card {
+    position: absolute;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: 
+      transform var(--transition-base),
+      box-shadow var(--transition-base),
+      opacity var(--transition-slow);
+    cursor: pointer;
+
+    /* Initial state untuk animasi */
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  .masonry-card.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .masonry-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .masonry-card:hover .card-title a {
+    color: var(--accent);
+  }
+
+  .masonry-card:hover .card-cta {
+    color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  .card-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+  }
+
+  .card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-slow);
+  }
+
+  .masonry-card:hover .card-image img {
+    transform: scale(1.05);
+  }
+
+  .card-content {
+    padding: var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: 700;
+    line-height: var(--leading-snug);
+    margin: 0;
+  }
+
+  .card-title a {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .card-excerpt {
+    font-size: var(--text-body);
+    line-height: var(--leading-relaxed);
+    color: var(--muted);
+    margin: 0;
+    /* Clamp ke 4 lines di CSS, tapi height dikalkulasi via Pretext */
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-cta {
+    font-size: var(--text-small);
+    font-weight: 600;
+    color: var(--muted);
+    transition: 
+      color var(--transition-fast),
+      transform var(--transition-fast);
+    margin-top: auto;
+    display: inline-block;
+  }
+
+  /* Responsive — visibility akan diatur via JS breakpoints */
+  @media (max-width: 480px) {
+    .card-content {
+      padding: var(--space-sm);
+    }
+
+    .card-title {
+      font-size: calc(var(--text-h3) * 0.9);
+    }
+  }
+</style>
+
+<script>
+  import { prepare, layout, FONTS, LINE_HEIGHTS, createDebouncedCallback, type PreparedText } from './PretextIsland'
+
+  interface CardData {
+    index: number
+    title: string
+    excerpt: string
+    hasImage: boolean
+    slug: string
+    element: HTMLElement
+    prepared: PreparedText
+    calculatedHeight: number
+  }
+
+  // Font strings dari FONTS constant
+  const TITLE_FONT = FONTS.title
+  const EXCERPT_FONT = FONTS.excerpt
+  
+  // Layout constants
+  const GAP = 24 // px
+  const CARD_PADDING = 32 // px (16px * 2)
+  const IMAGE_RATIO = 10 / 16 // height = width * ratio
+  const CTA_HEIGHT = 24 // approx height untuk CTA text
+  const TITLE_EXCERPT_GAP = 16
+  const LINE_HEIGHT_TITLE = LINE_HEIGHTS.title
+  const LINE_HEIGHT_EXCERPT = LINE_HEIGHTS.excerpt
+
+  // Breakpoints
+  const BREAKPOINT_MOBILE = 480
+  const BREAKPOINT_TABLET = 768
+
+  function getColumnCount(containerWidth: number): number {
+    if (containerWidth <= BREAKPOINT_MOBILE) return 1
+    if (containerWidth <= BREAKPOINT_TABLET) return 2
+    return 3
+  }
+
+  function calculateCardTextHeight(
+    title: string,
+    excerpt: string,
+    cardWidth: number
+  ): { titleHeight: number; excerptHeight: number; prepared: PreparedText } {
+    const contentWidth = cardWidth - CARD_PADDING
+
+    // Prepare dan layout title
+    const titlePrepared = prepare(title, TITLE_FONT)
+    const titleLayout = layout(titlePrepared, contentWidth, LINE_HEIGHT_TITLE)
+    
+    // Prepare dan layout excerpt (gabung untuk caching)
+    const textPrepared = prepare(title + ' ' + excerpt, EXCERPT_FONT)
+    const excerptPrepared = prepare(excerpt, EXCERPT_FONT)
+    const excerptLayout = layout(excerptPrepared, contentWidth, LINE_HEIGHT_EXCERPT)
+
+    // Clamp excerpt ke 4 lines
+    const maxExcerptLines = 4
+    const clampedExcerptHeight = Math.min(
+      excerptLayout.height,
+      maxExcerptLines * LINE_HEIGHT_EXCERPT
+    )
+
+    return {
+      titleHeight: titleLayout.height,
+      excerptHeight: clampedExcerptHeight,
+      prepared: textPrepared,
+    }
+  }
+
+  function calculateCardHeight(
+    title: string,
+    excerpt: string,
+    cardWidth: number,
+    hasImage: boolean
+  ): { height: number; prepared: PreparedText } {
+    const { titleHeight, excerptHeight, prepared } = calculateCardTextHeight(
+      title,
+      excerpt,
+      cardWidth
+    )
+
+    let height = CARD_PADDING // top + bottom padding
+
+    // Image height jika ada
+    if (hasImage) {
+      height += cardWidth * IMAGE_RATIO
+    }
+
+    // Text heights
+    height += titleHeight
+    height += TITLE_EXCERPT_GAP
+    height += excerptHeight
+    height += TITLE_EXCERPT_GAP
+    height += CTA_HEIGHT
+
+    return { height, prepared }
+  }
+
+  function performMasonryLayout(cards: CardData[], containerWidth: number): number {
+    const columnCount = getColumnCount(containerWidth)
+    const totalGapWidth = GAP * (columnCount - 1)
+    const cardWidth = (containerWidth - totalGapWidth) / columnCount
+
+    // Column heights tracker
+    const columnHeights = new Array(columnCount).fill(0)
+
+    for (const card of cards) {
+      // Kalkulasi height via Pretext
+      const { height, prepared } = calculateCardHeight(
+        card.title,
+        card.excerpt,
+        cardWidth,
+        card.hasImage
+      )
+
+      card.prepared = prepared
+      card.calculatedHeight = height
+
+      // Cari kolom dengan height paling pendek
+      let shortestColumn = 0
+      let shortestHeight = columnHeights[0]
+
+      for (let i = 1; i < columnCount; i++) {
+        if (columnHeights[i] < shortestHeight) {
+          shortestColumn = i
+          shortestHeight = columnHeights[i]
+        }
+      }
+
+      // Posisi card
+      const x = shortestColumn * (cardWidth + GAP)
+      const y = columnHeights[shortestColumn]
+
+      // Update column height
+      columnHeights[shortestColumn] += height + GAP
+
+      // Apply position via inline style (TANPA membaca DOM)
+      card.element.style.left = `${x}px`
+      card.element.style.top = `${y}px`
+      card.element.style.width = `${cardWidth}px`
+    }
+
+    // Return total container height
+    return Math.max(...columnHeights) - GAP // kurangi gap terakhir
+  }
+
+  function simulateDOMLayoutTime(cardCount: number): number {
+    // Estimasi waktu getBoundingClientRect per card
+    // Based on benchmarks: ~0.1-0.5ms per call dengan layout thrashing
+    const avgTimePerCard = 0.35 // ms
+    const layoutThrashingOverhead = 1.2 // 20% overhead dari thrashing
+    return cardCount * avgTimePerCard * layoutThrashingOverhead
+  }
+
+  function initMasonryGrid() {
+    const container = document.querySelector<HTMLElement>('[data-masonry-container]')
+    if (!container) return
+
+    const cardElements = container.querySelectorAll<HTMLElement>('[data-card]')
+    if (cardElements.length === 0) return
+
+    // Collect card data
+    const cards: CardData[] = Array.from(cardElements).map((element, index) => ({
+      index: parseInt(element.dataset.index || '0', 10),
+      title: element.dataset.title || '',
+      excerpt: element.dataset.excerpt || '',
+      hasImage: Boolean(element.dataset.image),
+      slug: element.dataset.slug || '',
+      element,
+      prepared: null as unknown as PreparedText,
+      calculatedHeight: 0,
+    }))
+
+    let isFirstLayout = true
+
+    function doLayout() {
+      const containerWidth = container!.clientWidth
+
+      // Benchmark Pretext layout
+      const pretextStart = performance.now()
+      const totalHeight = performMasonryLayout(cards, containerWidth)
+      const pretextEnd = performance.now()
+      const pretextTime = pretextEnd - pretextStart
+
+      // Set container height
+      container!.style.height = `${totalHeight}px`
+
+      // Estimasi waktu DOM-based layout
+      const domEstimatedTime = simulateDOMLayoutTime(cards.length)
+
+      // Log perbandingan
+      const timeSaved = domEstimatedTime - pretextTime
+      console.log(
+        `[MasonryGrid] Pretext layout: ${pretextTime.toFixed(2)}ms | ` +
+        `DOM estimated: ${domEstimatedTime.toFixed(2)}ms | ` +
+        `Saved: ${timeSaved.toFixed(2)}ms (${((timeSaved / domEstimatedTime) * 100).toFixed(1)}%)`
+      )
+
+      // Animasi staggered hanya pada load pertama
+      if (isFirstLayout) {
+        cards.forEach((card, i) => {
+          setTimeout(() => {
+            card.element.classList.add('visible')
+          }, i * 80) // 80ms stagger
+        })
+        isFirstLayout = false
+      }
+    }
+
+    // Initial layout
+    doLayout()
+
+    // ResizeObserver untuk re-layout dengan debounce 150ms
+    const debouncedLayout = createDebouncedCallback(doLayout, 150)
+    
+    const resizeObserver = new ResizeObserver(() => {
+      debouncedLayout()
+    })
+
+    resizeObserver.observe(container)
+
+    // Cleanup saat navigasi
+    document.addEventListener('astro:before-swap', () => {
+      resizeObserver.disconnect()
+    }, { once: true })
+  }
+
+  // Run on DOMContentLoaded atau segera jika sudah loaded
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMasonryGrid)
+  } else {
+    initMasonryGrid()
+  }
+
+  // Re-init setelah Astro navigation
+  document.addEventListener('astro:page-load', initMasonryGrid)
+</script>

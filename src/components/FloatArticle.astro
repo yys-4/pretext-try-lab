@@ -1,0 +1,379 @@
+---
+/**
+ * FloatArticle.astro — Artikel dengan gambar yang ditabrak teks
+ * Menggunakan @chenglou/pretext untuk layout presisi pixel-perfect
+ * Menggantikan CSS float yang tidak akurat untuk teks panjang kompleks
+ */
+
+interface FloatImage {
+  src: string
+  alt: string
+  width: number
+  height: number
+  side: 'left' | 'right'
+}
+
+interface Props {
+  content: string
+  floatImage: FloatImage
+  font?: string
+  lineHeight?: number
+  containerWidth?: number
+  gap?: number
+  imageTopOffset?: number
+  showDropCap?: boolean
+}
+
+const {
+  content,
+  floatImage,
+  font = '18px "DM Sans"',
+  lineHeight = 30,
+  containerWidth = 800,
+  gap = 24,
+  imageTopOffset = 0,
+  showDropCap = true,
+} = Astro.props
+
+// Generate unique ID for this component instance
+const componentId = `float-article-${Math.random().toString(36).substring(2, 9)}`
+---
+
+<div 
+  class="float-article" 
+  id={componentId}
+  data-content={content}
+  data-float-image={JSON.stringify(floatImage)}
+  data-font={font}
+  data-line-height={lineHeight}
+  data-container-width={containerWidth}
+  data-gap={gap}
+  data-image-top-offset={imageTopOffset}
+  data-show-drop-cap={showDropCap}
+>
+  <!-- Image placeholder - akan diposisikan absolute -->
+  <img 
+    class="float-image"
+    src={floatImage.src}
+    alt={floatImage.alt}
+    width={floatImage.width}
+    height={floatImage.height}
+    loading="eager"
+    data-side={floatImage.side}
+  />
+  
+  <!-- Text container - akan diisi dengan lines yang sudah di-layout -->
+  <div class="text-container">
+    <!-- Placeholder untuk loading state -->
+    <div class="text-placeholder">
+      <p>{content}</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { prepareWithSegments, layoutNextLine, FONTS, createDebouncedCallback } from './PretextIsland'
+  import type { PreparedTextWithSegments, LayoutCursor } from './PretextIsland'
+
+  interface FloatImage {
+    src: string
+    alt: string
+    width: number
+    height: number
+    side: 'left' | 'right'
+  }
+
+  interface LineData {
+    text: string
+    x: number
+    y: number
+    width: number
+    isFirstLine: boolean
+  }
+
+  function layoutFloatArticle(container: HTMLElement): void {
+    const content = container.dataset.content ?? ''
+    const floatImage: FloatImage = JSON.parse(container.dataset.floatImage ?? '{}')
+    const font = container.dataset.font ?? '18px "DM Sans"'
+    const lineHeight = parseInt(container.dataset.lineHeight ?? '30', 10)
+    const containerWidth = parseInt(container.dataset.containerWidth ?? '800', 10)
+    const gap = parseInt(container.dataset.gap ?? '24', 10)
+    const imageTopOffset = parseInt(container.dataset.imageTopOffset ?? '0', 10)
+    const showDropCap = container.dataset.showDropCap === 'true'
+
+    const textContainer = container.querySelector('.text-container') as HTMLElement
+    const imageEl = container.querySelector('.float-image') as HTMLImageElement
+    
+    if (!textContainer || !imageEl || !content.trim()) return
+
+    // Prepare text dengan segments
+    const prepared: PreparedTextWithSegments = prepareWithSegments(content, font)
+
+    // Layout semua lines
+    const lines: LineData[] = []
+    let cursor: LayoutCursor = { segmentIndex: 0, graphemeIndex: 0 }
+    let y = 0
+    let isFirstLine = true
+
+    // Konstanta untuk drop cap
+    const dropCapLines = showDropCap ? 3 : 0
+    const dropCapWidth = showDropCap ? 60 : 0 // Lebar drop cap
+    
+    // Batas bawah gambar
+    const imageBottom = floatImage.height + imageTopOffset
+
+    while (true) {
+      // Hitung width untuk baris ini
+      let availableWidth: number
+      let xOffset: number
+
+      const isInImageZone = y < imageBottom
+      const isInDropCapZone = showDropCap && lines.length < dropCapLines
+
+      if (isInImageZone) {
+        // Baris masih di samping gambar
+        const imageWidth = floatImage.width + gap
+        
+        if (isInDropCapZone && floatImage.side === 'right') {
+          // Drop cap di kiri, gambar di kanan
+          availableWidth = containerWidth - imageWidth - dropCapWidth - gap
+          xOffset = dropCapWidth + gap
+        } else if (isInDropCapZone && floatImage.side === 'left') {
+          // Gambar di kiri, drop cap tetap di kiri (skip drop cap kalau gambar di kiri)
+          availableWidth = containerWidth - imageWidth
+          xOffset = imageWidth
+        } else {
+          // Normal text flow di samping gambar
+          availableWidth = containerWidth - imageWidth
+          xOffset = floatImage.side === 'left' ? imageWidth : 0
+        }
+      } else {
+        // Baris di bawah gambar - full width
+        if (isInDropCapZone) {
+          availableWidth = containerWidth - dropCapWidth - gap
+          xOffset = dropCapWidth + gap
+        } else {
+          availableWidth = containerWidth
+          xOffset = 0
+        }
+      }
+
+      // Layout next line
+      const line = layoutNextLine(prepared, cursor, availableWidth)
+      
+      if (line === null) break
+
+      lines.push({
+        text: line.text,
+        x: xOffset,
+        y: y,
+        width: line.width,
+        isFirstLine: isFirstLine,
+      })
+
+      cursor = line.end
+      y += lineHeight
+      isFirstLine = false
+    }
+
+    // Calculate total height
+    const totalHeight = y
+
+    // Render lines ke DOM
+    renderLines(textContainer, lines, totalHeight, floatImage, imageTopOffset, showDropCap, content)
+
+    // Update image position
+    imageEl.style.position = 'absolute'
+    imageEl.style.top = `${imageTopOffset}px`
+    if (floatImage.side === 'left') {
+      imageEl.style.left = '0'
+      imageEl.style.right = 'auto'
+    } else {
+      imageEl.style.right = '0'
+      imageEl.style.left = 'auto'
+    }
+
+    // Update container height
+    container.style.height = `${Math.max(totalHeight, floatImage.height + imageTopOffset)}px`
+  }
+
+  function renderLines(
+    container: HTMLElement, 
+    lines: LineData[], 
+    totalHeight: number,
+    floatImage: FloatImage,
+    imageTopOffset: number,
+    showDropCap: boolean,
+    content: string
+  ): void {
+    // Clear placeholder
+    container.innerHTML = ''
+    container.style.position = 'relative'
+    container.style.height = `${totalHeight}px`
+
+    // Extract drop cap character
+    const dropCapChar = showDropCap ? content.trim().charAt(0) : ''
+
+    // Render drop cap jika ada
+    if (showDropCap && dropCapChar) {
+      const dropCap = document.createElement('span')
+      dropCap.className = 'drop-cap'
+      dropCap.textContent = dropCapChar
+      dropCap.style.cssText = `
+        position: absolute;
+        top: 0;
+        ${floatImage.side === 'left' ? 'left: ' + (floatImage.width + 24) + 'px' : 'left: 0'};
+        font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+        font-size: 4.5rem;
+        font-weight: 700;
+        line-height: 0.8;
+        color: var(--accent, #C8370A);
+        float: none;
+      `
+      container.appendChild(dropCap)
+    }
+
+    // Render each line
+    lines.forEach((line, index) => {
+      const span = document.createElement('span')
+      span.className = 'text-line'
+      
+      // Skip first character jika ini line pertama dan ada drop cap
+      let displayText = line.text
+      if (index === 0 && showDropCap && displayText.length > 0) {
+        displayText = displayText.substring(1).trimStart()
+      }
+      
+      span.textContent = displayText
+      span.style.cssText = `
+        position: absolute;
+        top: ${line.y}px;
+        left: ${line.x}px;
+        white-space: pre;
+        font-family: var(--font-body, 'DM Sans', sans-serif);
+      `
+      container.appendChild(span)
+    })
+  }
+
+  // Initialize on DOM ready
+  function init(): void {
+    const articles = document.querySelectorAll<HTMLElement>('.float-article')
+    articles.forEach(layoutFloatArticle)
+  }
+
+  // Run on initial load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init)
+  } else {
+    init()
+  }
+
+  // Re-run on Astro page transitions
+  document.addEventListener('astro:page-load', init)
+
+  // Handle resize with debounce 150ms
+  const debouncedResize = createDebouncedCallback(() => {
+    const articles = document.querySelectorAll<HTMLElement>('.float-article')
+    articles.forEach(layoutFloatArticle)
+  }, 150)
+  
+  const resizeObserver = new ResizeObserver(() => {
+    debouncedResize()
+  })
+
+  // Observe body for resize changes
+  if (typeof document !== 'undefined') {
+    resizeObserver.observe(document.body)
+  }
+</script>
+
+<style>
+  .float-article {
+    position: relative;
+    width: 100%;
+    max-width: var(--max-prose, 72ch);
+    margin: var(--space-lg, 2rem) auto;
+    font-family: var(--font-body, 'DM Sans', sans-serif);
+    font-size: var(--text-body, 1.125rem);
+    line-height: var(--leading-relaxed, 1.75);
+    color: var(--ink, #0A0A0A);
+  }
+
+  .float-image {
+    display: block;
+    object-fit: cover;
+    border-radius: 4px;
+    box-shadow: var(--shadow-md, 0 4px 12px rgba(10, 10, 10, 0.08));
+  }
+
+  .text-container {
+    position: relative;
+    width: 100%;
+  }
+
+  /* Placeholder styling saat loading */
+  .text-placeholder {
+    opacity: 0.5;
+  }
+
+  .text-placeholder p {
+    margin: 0;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  /* Line styling */
+  :global(.text-line) {
+    display: block;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Drop cap styling */
+  :global(.drop-cap) {
+    font-family: var(--font-display, 'Playfair Display', Georgia, serif);
+    font-size: 4.5rem;
+    font-weight: 700;
+    line-height: 0.8;
+    color: var(--accent, #C8370A);
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .float-article {
+      padding: 0 var(--space-sm, 0.5rem);
+    }
+
+    .float-image {
+      /* Pada mobile, gambar bisa di atas teks */
+      position: relative !important;
+      width: 100% !important;
+      height: auto !important;
+      margin-bottom: var(--space-md, 1rem);
+      left: 0 !important;
+      right: 0 !important;
+      top: 0 !important;
+    }
+
+    .text-container {
+      position: relative !important;
+    }
+
+    :global(.text-line) {
+      position: relative !important;
+      top: auto !important;
+      left: auto !important;
+      display: block;
+      margin-bottom: 0;
+    }
+
+    :global(.drop-cap) {
+      font-size: 3.5rem;
+      float: left;
+      margin-right: 0.5rem;
+      position: relative !important;
+      left: 0 !important;
+    }
+  }
+</style>
