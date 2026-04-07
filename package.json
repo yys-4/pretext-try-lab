@@ -8,13 +8,15 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "start": "npx serve dist -s -p $PORT",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/mdx": "^5.0.3",
     "@chenglou/pretext": "^0.0.3",
-    "astro": "^6.1.2"
+    "astro": "^6.1.2",
+    "serve": "^14.2.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.8",
