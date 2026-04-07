@@ -1,0 +1,576 @@
+---
+/**
+ * demo/float-article.astro — Full-page Float Article demo
+ * Menampilkan efek text wrapping dengan toggle CSS Float vs Pretext
+ */
+
+import MagazineLayout from '../../layouts/MagazineLayout.astro'
+
+// Konten artikel berbahasa Indonesia yang panjang
+const articleContent = `Dalam dunia desain editorial cetak, kemampuan untuk mengalirkan teks di sekitar gambar dengan presisi piksel adalah standar yang sudah ada sejak era majalah klasik. Setiap baris teks ditempatkan dengan perhitungan matematika yang akurat, menciptakan harmoni visual antara konten teks dan elemen grafis.
+
+Namun ketika kita beralih ke medium digital, khususnya web, kita menghadapi keterbatasan teknis yang signifikan. CSS float property, meskipun berguna, sering menghasilkan hasil yang tidak konsisten. Ini terutama terlihat pada teks berbahasa Indonesia yang memiliki kata-kata panjang seperti "pertanggungjawaban", "penanggulangan", atau "pengimplementasian" yang sering menyebabkan masalah dalam justifikasi teks.
+
+Masalah utamanya adalah CSS float bergantung pada browser untuk menentukan di mana teks akan wrap. Browser membuat keputusan ini berdasarkan algoritma internal yang tidak selalu sesuai dengan visi desainer. Hasilnya bisa berupa gap yang tidak seragam, baris yang terlalu pendek, atau teks yang "menabrak" gambar karena perhitungan yang tidak presisi.
+
+Pretext hadir sebagai solusi revolusioner untuk masalah ini. Dengan mengambil alih kontrol penuh atas layout teks, Pretext memungkinkan kita menghitung posisi setiap baris secara matematis. Tidak ada lagi ketergantungan pada CSS float yang unpredictable.
+
+Cara kerjanya sederhana namun powerful: pertama, teks diprepare menggunakan Canvas API untuk mendapatkan informasi width setiap segment. Kemudian, layoutNextLine() dipanggil berulang kali untuk menentukan posisi dan width setiap baris, dengan memperhitungkan obstacle seperti gambar yang harus dihindari.
+
+Keunggulan utama pendekatan ini adalah determinisme. Input yang sama akan selalu menghasilkan output yang sama. Tidak ada variasi antar browser, tidak ada kejutan saat resize, dan yang terpenting: zero reflow karena semua kalkulasi dilakukan secara matematis tanpa menyentuh DOM.
+
+Dalam demonstrasi ini, Anda bisa melihat perbedaan langsung antara CSS float tradisional dan implementasi Pretext. Perhatikan bagaimana Pretext menghasilkan baris-baris yang lebih konsisten panjangnya, tanpa gap yang aneh di sekitar gambar. Setiap piksel sudah diperhitungkan sebelum render.
+
+Teknologi ini sangat berguna untuk editorial longform, e-book reader, dan aplikasi apa pun yang membutuhkan presentasi teks berkualitas tinggi. Dengan Pretext, web akhirnya bisa menyamai kualitas layout media cetak.
+
+Ke depan, teknik ini akan semakin penting seiring dengan meningkatnya ekspektasi user terhadap kualitas visual di web. Generasi pembaca yang terbiasa dengan media sosial dan konten visual akan menghargai pengalaman membaca yang lebih refined dan polished.`
+
+const secondArticleContent = `Selain wrapping di sisi kiri, Pretext juga menangani wrapping di sisi kanan dengan sama elegannya. Ini penting untuk layout editorial yang sering menggunakan variasi posisi gambar untuk menciptakan ritme visual yang menarik.
+
+Dalam implementasi tradisional CSS, mengombinasikan float left dan float right dalam satu artikel sering menimbulkan masalah. Elemen bisa saling "tabrakan" atau menciptakan layout yang tidak terduga. Dengan Pretext, setiap obstacle didefinisikan dengan jelas dan algoritma layout memperhitungkan semuanya secara bersamaan.
+
+Perhatikan bagaimana teks mengalir dengan natural di antara dua gambar. Tidak ada CSS magic di sini — setiap baris diposisikan secara absolute dengan koordinat x dan y yang sudah dihitung sebelumnya. Width setiap baris adalah hasil kalkulasi matematis: containerWidth dikurangi imageWidth dikurangi gap, selama y masih berada dalam zone gambar.
+
+Ini adalah tingkat presisi yang sebelumnya hanya bisa dicapai dengan software desktop publishing seperti InDesign atau QuarkXPress. Sekarang, dengan Pretext, kemampuan yang sama tersedia untuk web developer.`
+---
+
+<MagazineLayout title="Demo Float Article — Pretext Magazine">
+  <main class="demo-page">
+    <!-- Back button -->
+    <a href="/" class="back-button">← Kembali ke Home</a>
+    
+    <!-- Demo header -->
+    <header class="demo-header">
+      <h1>Float Article</h1>
+      <p class="demo-description">
+        Teks mengalir presisi di sekitar gambar menggunakan Pretext layoutNextLine(). 
+        Setiap baris diposisikan absolute dengan koordinat yang sudah dikalkulasi — 
+        bukan CSS float yang unpredictable.
+      </p>
+      
+      <!-- Toggle CSS vs Pretext -->
+      <div class="toggle-container">
+        <span class="toggle-label">Mode:</span>
+        <button class="toggle-btn active" data-mode="pretext">Pretext</button>
+        <button class="toggle-btn" data-mode="css">CSS Float</button>
+      </div>
+    </header>
+    
+    <!-- Demo content -->
+    <section class="demo-content">
+      <!-- Pretext version (default) -->
+      <div class="float-demo pretext-mode" id="pretext-demo">
+        <h2>Dengan Pretext (Gambar Kiri)</h2>
+        <div 
+          class="float-article-pretext" 
+          id="float-article-1"
+          data-content={articleContent}
+          data-image-src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=300&h=400&fit=crop"
+          data-image-width="280"
+          data-image-height="380"
+          data-image-side="left"
+        >
+          <img 
+            class="float-image"
+            src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=300&h=400&fit=crop"
+            alt="Editorial desk"
+            width="280"
+            height="380"
+          />
+          <div class="text-container"></div>
+        </div>
+        
+        <h2 style="margin-top: 4rem;">Dengan Pretext (Gambar Kanan)</h2>
+        <div 
+          class="float-article-pretext" 
+          id="float-article-2"
+          data-content={secondArticleContent}
+          data-image-src="https://images.unsplash.com/photo-1456324463128-7ff6903988d8?w=260&h=340&fit=crop"
+          data-image-width="260"
+          data-image-height="340"
+          data-image-side="right"
+        >
+          <img 
+            class="float-image right"
+            src="https://images.unsplash.com/photo-1456324463128-7ff6903988d8?w=260&h=340&fit=crop"
+            alt="Typography specimen"
+            width="260"
+            height="340"
+          />
+          <div class="text-container"></div>
+        </div>
+      </div>
+      
+      <!-- CSS Float version (hidden by default) -->
+      <div class="float-demo css-mode" id="css-demo" style="display: none;">
+        <h2>Dengan CSS Float (Gambar Kiri)</h2>
+        <div class="float-article-css">
+          <img 
+            class="float-image-css left"
+            src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=300&h=400&fit=crop"
+            alt="Editorial desk"
+            width="280"
+            height="380"
+          />
+          <p set:html={articleContent.replace(/\n\n/g, '</p><p>')} />
+        </div>
+        
+        <h2 style="margin-top: 4rem;">Dengan CSS Float (Gambar Kanan)</h2>
+        <div class="float-article-css">
+          <img 
+            class="float-image-css right"
+            src="https://images.unsplash.com/photo-1456324463128-7ff6903988d8?w=260&h=340&fit=crop"
+            alt="Typography specimen"
+            width="260"
+            height="340"
+          />
+          <p set:html={secondArticleContent.replace(/\n\n/g, '</p><p>')} />
+        </div>
+      </div>
+    </section>
+    
+    <!-- Metric panel -->
+    <div class="metric-panel" id="metric-panel">
+      <span class="metric-item">prepare(): <strong id="prepare-time">--</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">layout(): <strong id="layout-time">--</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">lines: <strong id="line-count">--</strong></span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">reflow: <strong class="reflow-zero">0</strong></span>
+    </div>
+  </main>
+</MagazineLayout>
+
+<script>
+  import { prepareWithSegments, layoutNextLine, createDebouncedCallback } from '../../components/PretextIsland'
+  import type { PreparedTextWithSegments, LayoutCursor } from '../../components/PretextIsland'
+  
+  interface LineData {
+    text: string
+    x: number
+    y: number
+    width: number
+  }
+  
+  const FONT = '18px "DM Sans"'
+  const LINE_HEIGHT = 30
+  const GAP = 24
+  
+  let totalPrepareTime = 0
+  let totalLayoutTime = 0
+  let totalLines = 0
+  
+  function layoutFloatArticle(container: HTMLElement): void {
+    const content = container.dataset.content ?? ''
+    const imageWidth = parseInt(container.dataset.imageWidth ?? '280', 10)
+    const imageHeight = parseInt(container.dataset.imageHeight ?? '380', 10)
+    const imageSide = container.dataset.imageSide as 'left' | 'right'
+    
+    const textContainer = container.querySelector('.text-container') as HTMLElement
+    const imageEl = container.querySelector('.float-image') as HTMLImageElement
+    
+    if (!textContainer || !content.trim()) return
+    
+    // Measure container width
+    const containerWidth = container.clientWidth
+    
+    // Prepare text
+    const prepareStart = performance.now()
+    const prepared: PreparedTextWithSegments = prepareWithSegments(content, FONT)
+    const prepareEnd = performance.now()
+    totalPrepareTime = prepareEnd - prepareStart
+    
+    // Layout lines
+    const layoutStart = performance.now()
+    const lines: LineData[] = []
+    let cursor: LayoutCursor = { segmentIndex: 0, graphemeIndex: 0 }
+    let y = 0
+    
+    while (true) {
+      // Calculate available width for this line
+      let availableWidth: number
+      let xOffset: number
+      
+      const isInImageZone = y < imageHeight
+      
+      if (isInImageZone) {
+        const effectiveImageWidth = imageWidth + GAP
+        availableWidth = containerWidth - effectiveImageWidth
+        xOffset = imageSide === 'left' ? effectiveImageWidth : 0
+      } else {
+        availableWidth = containerWidth
+        xOffset = 0
+      }
+      
+      // Layout next line
+      const line = layoutNextLine(prepared, cursor, availableWidth)
+      
+      if (line === null) break
+      
+      lines.push({
+        text: line.text,
+        x: xOffset,
+        y: y,
+        width: line.width,
+      })
+      
+      cursor = line.end
+      y += LINE_HEIGHT
+    }
+    
+    const layoutEnd = performance.now()
+    totalLayoutTime = layoutEnd - layoutStart
+    totalLines += lines.length
+    
+    // Render lines
+    textContainer.innerHTML = ''
+    textContainer.style.position = 'relative'
+    textContainer.style.height = `${y}px`
+    
+    lines.forEach((line) => {
+      const span = document.createElement('span')
+      span.className = 'text-line'
+      span.textContent = line.text
+      span.style.cssText = `
+        position: absolute;
+        top: ${line.y}px;
+        left: ${line.x}px;
+        white-space: pre;
+        font: ${FONT};
+        line-height: ${LINE_HEIGHT}px;
+      `
+      textContainer.appendChild(span)
+    })
+    
+    // Position image
+    imageEl.style.position = 'absolute'
+    imageEl.style.top = '0'
+    if (imageSide === 'left') {
+      imageEl.style.left = '0'
+      imageEl.style.right = 'auto'
+    } else {
+      imageEl.style.right = '0'
+      imageEl.style.left = 'auto'
+    }
+    
+    // Set container height
+    container.style.height = `${Math.max(y, imageHeight)}px`
+    container.style.position = 'relative'
+    
+    // Update metrics
+    updateMetrics()
+  }
+  
+  function updateMetrics(): void {
+    const prepareEl = document.getElementById('prepare-time')
+    const layoutEl = document.getElementById('layout-time')
+    const linesEl = document.getElementById('line-count')
+    
+    if (prepareEl) prepareEl.textContent = totalPrepareTime.toFixed(2)
+    if (layoutEl) layoutEl.textContent = totalLayoutTime.toFixed(2)
+    if (linesEl) linesEl.textContent = String(totalLines)
+  }
+  
+  function initFloatArticles(): void {
+    totalLines = 0
+    const articles = document.querySelectorAll<HTMLElement>('.float-article-pretext')
+    articles.forEach(layoutFloatArticle)
+  }
+  
+  // Toggle functionality
+  function initToggle(): void {
+    const toggleBtns = document.querySelectorAll<HTMLButtonElement>('.toggle-btn')
+    const pretextDemo = document.getElementById('pretext-demo')
+    const cssDemo = document.getElementById('css-demo')
+    const metricPanel = document.getElementById('metric-panel')
+    
+    toggleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode
+        
+        // Update button states
+        toggleBtns.forEach((b) => b.classList.remove('active'))
+        btn.classList.add('active')
+        
+        // Toggle demos
+        if (mode === 'pretext') {
+          if (pretextDemo) pretextDemo.style.display = 'block'
+          if (cssDemo) cssDemo.style.display = 'none'
+          if (metricPanel) metricPanel.style.display = 'flex'
+        } else {
+          if (pretextDemo) pretextDemo.style.display = 'none'
+          if (cssDemo) cssDemo.style.display = 'block'
+          if (metricPanel) metricPanel.style.display = 'none'
+        }
+      })
+    })
+  }
+  
+  // Initialize
+  function init(): void {
+    initFloatArticles()
+    initToggle()
+  }
+  
+  // Resize handler
+  const debouncedResize = createDebouncedCallback(() => {
+    totalLines = 0
+    initFloatArticles()
+  }, 150)
+  
+  const resizeObserver = new ResizeObserver(() => {
+    debouncedResize()
+  })
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init)
+  } else {
+    init()
+  }
+  
+  document.addEventListener('astro:page-load', init)
+  
+  // Observe body for resize
+  if (typeof document !== 'undefined') {
+    resizeObserver.observe(document.body)
+  }
+</script>
+
+<style>
+  .demo-page {
+    min-height: 100vh;
+    padding-bottom: 6rem;
+  }
+  
+  .back-button {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: var(--text-small);
+    color: var(--muted);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    backdrop-filter: blur(8px);
+  }
+  
+  .back-button:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  
+  .demo-header {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 6rem var(--margin) 3rem;
+    text-align: center;
+  }
+  
+  .demo-header h1 {
+    font-size: var(--text-h1);
+    margin-bottom: 1rem;
+  }
+  
+  .demo-description {
+    max-width: 60ch;
+    margin: 0 auto;
+    color: var(--muted);
+    line-height: var(--leading-relaxed);
+  }
+  
+  /* Toggle */
+  .toggle-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  
+  .toggle-label {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  
+  .toggle-btn {
+    padding: 0.5rem 1.25rem;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    border-radius: 4px;
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  
+  .toggle-btn:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  
+  .toggle-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  
+  .demo-content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-inline: var(--margin);
+  }
+  
+  .float-demo h2 {
+    font-size: var(--text-h3);
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  
+  /* Pretext Float Article */
+  .float-article-pretext {
+    position: relative;
+    margin-bottom: 2rem;
+  }
+  
+  .float-article-pretext .float-image {
+    border-radius: 4px;
+    box-shadow: var(--shadow-md);
+    object-fit: cover;
+  }
+  
+  .float-article-pretext .float-image.right {
+    /* Positioned via JS */
+  }
+  
+  .float-article-pretext .text-container {
+    font: 18px "DM Sans";
+    line-height: 30px;
+    color: var(--ink);
+  }
+  
+  /* CSS Float Article */
+  .float-article-css {
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  
+  .float-image-css {
+    border-radius: 4px;
+    box-shadow: var(--shadow-md);
+    object-fit: cover;
+  }
+  
+  .float-image-css.left {
+    float: left;
+    margin-right: 24px;
+    margin-bottom: 16px;
+  }
+  
+  .float-image-css.right {
+    float: right;
+    margin-left: 24px;
+    margin-bottom: 16px;
+  }
+  
+  .float-article-css p {
+    font: 18px "DM Sans";
+    line-height: 30px;
+    color: var(--ink);
+    text-align: justify;
+    hyphens: auto;
+  }
+  
+  .float-article-css p + p {
+    margin-top: 1em;
+  }
+  
+  /* Text line styling */
+  :global(.text-line) {
+    display: block;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+    text-rendering: optimizeLegibility;
+    color: var(--ink);
+  }
+  
+  /* Metric Panel */
+  .metric-panel {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-lg);
+  }
+  
+  .metric-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  
+  .metric-item strong {
+    color: var(--accent);
+  }
+  
+  .metric-divider {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+  
+  .reflow-zero {
+    color: #4ade80 !important;
+  }
+  
+  @media (max-width: 768px) {
+    .metric-panel {
+      left: 1rem;
+      right: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .demo-header {
+      padding-top: 5rem;
+    }
+    
+    .toggle-container {
+      flex-wrap: wrap;
+    }
+    
+    .float-image-css {
+      float: none !important;
+      width: 100% !important;
+      height: auto !important;
+      margin: 0 0 1rem 0 !important;
+    }
+    
+    .float-article-pretext .float-image {
+      position: relative !important;
+      width: 100% !important;
+      height: auto !important;
+      margin-bottom: 1rem;
+    }
+    
+    :global(.text-line) {
+      position: relative !important;
+      top: auto !important;
+      left: auto !important;
+    }
+  }
+</style>

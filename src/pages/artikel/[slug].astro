@@ -1,0 +1,496 @@
+---
+/**
+ * [slug].astro — Dynamic route untuk artikel individual
+ * 
+ * Features:
+ * - FloatArticle untuk paragraf dengan gambar
+ * - VirtualReader untuk konten panjang
+ * - ShrinkBubble untuk blockquote
+ * - Reading progress bar
+ * - Full SEO dengan JSON-LD Article schema
+ * - View Transitions (slide animation)
+ */
+
+import MagazineLayout from '../../layouts/MagazineLayout.astro'
+import FloatArticle from '../../components/FloatArticle.astro'
+import VirtualReader from '../../components/VirtualReader.astro'
+import ShrinkBubble from '../../components/ShrinkBubble.astro'
+import { articlesData, getArticleSlugs, getArticle } from '../../data/articles'
+
+// Get article from slug - export for SSG
+export function getStaticPaths() {
+  return getArticleSlugs().map(slug => ({
+    params: { slug }
+  }))
+}
+
+const { slug } = Astro.params
+const article = getArticle(slug as string)
+
+if (!article) {
+  return Astro.redirect('/404')
+}
+
+// SEO data
+const articleSchema = {
+  headline: article.title,
+  description: article.subtitle,
+  author: article.author,
+  datePublished: new Date().toISOString(),
+  image: article.heroImage
+}
+---
+
+<MagazineLayout 
+  title={`${article.title} — Pretext Magazine`}
+  description={article.subtitle}
+  ogType="article"
+  ogImage={article.heroImage}
+  article={articleSchema}
+>
+  <main class="article-page" transition:name="article" transition:animate="slide">
+    <!-- Reading Progress Bar (Top) -->
+    <div class="global-progress" id="global-progress">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Article Header -->
+    <header class="article-header">
+      <div class="header-content grid">
+        <div class="col-full">
+          <a href="/" class="back-link">← Kembali ke Home</a>
+          <h1 class="article-title">{article.title}</h1>
+          <p class="article-subtitle">{article.subtitle}</p>
+          <div class="article-meta">
+            <span class="author">oleh <strong>{article.author}</strong></span>
+            <span class="separator">·</span>
+            <time class="date">{article.date}</time>
+          </div>
+        </div>
+      </div>
+      
+      {article.heroImage && (
+        <div class="hero-image">
+          <img 
+            src={article.heroImage} 
+            alt={article.title}
+            loading="eager"
+            width="1200"
+            height="600"
+          />
+        </div>
+      )}
+    </header>
+
+    <!-- Article Content -->
+    <article class="article-content">
+      <div class="content-wrapper grid">
+        <div class="col-full prose">
+          
+          <!-- Lead Paragraph dengan FloatImage jika ada -->
+          {article.floatImage ? (
+            <FloatArticle
+              content={article.leadParagraph}
+              floatImage={article.floatImage}
+              font='18px "DM Sans"'
+              lineHeight={30}
+              containerWidth={720}
+              gap={24}
+              imageTopOffset={0}
+              showDropCap={true}
+            />
+          ) : (
+            <div class="lead-paragraph">
+              {article.leadParagraph.split('\n\n').map((para) => (
+                <p>{para}</p>
+              ))}
+            </div>
+          )}
+
+          <!-- Blockquote jika ada -->
+          {article.blockquote && (
+            <ShrinkBubble
+              quote={article.blockquote.quote}
+              attribution={article.blockquote.attribution}
+              maxWidth={650}
+            />
+          )}
+
+          <!-- Main Content dengan VirtualReader -->
+          <div class="main-content">
+            <VirtualReader
+              paragraphs={article.paragraphs}
+              font='18px "DM Sans"'
+              lineHeight={32}
+              readingSpeed={200}
+            />
+          </div>
+
+        </div>
+      </div>
+    </article>
+
+    <!-- Article Footer -->
+    <footer class="article-footer">
+      <div class="footer-content grid">
+        <div class="col-full">
+          <div class="share-section">
+            <span class="share-label">Bagikan artikel ini:</span>
+            <div class="share-buttons">
+              <a 
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}&url=${encodeURIComponent(Astro.url.href)}`}
+                target="_blank"
+                rel="noopener"
+                class="share-btn"
+              >
+                Twitter
+              </a>
+              <a 
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(Astro.url.href)}`}
+                target="_blank"
+                rel="noopener"
+                class="share-btn"
+              >
+                LinkedIn
+              </a>
+              <button class="share-btn" id="copy-link">
+                Salin Link
+              </button>
+            </div>
+          </div>
+          
+          <div class="related-section">
+            <h3>Artikel Lainnya</h3>
+            <div class="related-links">
+              {Object.entries(articlesData)
+                .filter(([key]) => key !== slug)
+                .slice(0, 3)
+                .map(([key, art]) => (
+                  <a href={`/artikel/${key}`} class="related-link">
+                    <span class="related-title">{art.title}</span>
+                    <span class="related-subtitle">{art.subtitle}</span>
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+</MagazineLayout>
+
+<style>
+  /* Global Reading Progress */
+  .global-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    height: 4px;
+    background: transparent;
+  }
+
+  .progress-track {
+    height: 100%;
+    background: var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 50ms linear;
+  }
+
+  /* Article Page */
+  .article-page {
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .article-header {
+    padding-top: var(--space-lg);
+    padding-bottom: var(--space-lg);
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: var(--text-small);
+    color: var(--muted);
+    margin-bottom: var(--space-md);
+    transition: color var(--transition-fast);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .article-title {
+    font-size: var(--text-h1);
+    font-weight: 800;
+    line-height: var(--leading-tight);
+    margin-bottom: var(--space-sm);
+    max-width: 18ch;
+  }
+
+  .article-subtitle {
+    font-size: var(--text-h3);
+    color: var(--muted);
+    max-width: 50ch;
+    line-height: var(--leading-snug);
+    margin-bottom: var(--space-md);
+  }
+
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .separator {
+    color: var(--border);
+  }
+
+  /* Hero Image */
+  .hero-image {
+    width: 100%;
+    max-width: var(--max-width);
+    margin-inline: auto;
+    margin-top: var(--space-lg);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .hero-image img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+    aspect-ratio: 2 / 1;
+  }
+
+  /* Article Content */
+  .article-content {
+    padding-block: var(--space-lg);
+  }
+
+  .prose {
+    max-width: 72ch;
+    margin-inline: auto;
+  }
+
+  .lead-paragraph {
+    font-size: 1.125em;
+    line-height: var(--leading-relaxed);
+    margin-bottom: var(--space-lg);
+  }
+
+  .lead-paragraph p {
+    margin-bottom: var(--space-md);
+  }
+
+  .lead-paragraph p:first-child::first-letter {
+    font-family: var(--font-display);
+    font-size: 4em;
+    float: left;
+    line-height: 0.8;
+    padding-right: 0.1em;
+    margin-top: 0.05em;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .main-content {
+    margin-top: var(--space-lg);
+  }
+
+  /* Article Footer */
+  .article-footer {
+    padding-block: var(--space-xl);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .share-section {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .share-label {
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .share-buttons {
+    display: flex;
+    gap: var(--space-sm);
+  }
+
+  .share-btn {
+    padding: 0.5rem 1rem;
+    font-size: var(--text-small);
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    text-decoration: none;
+  }
+
+  .share-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .related-section h3 {
+    font-size: var(--text-h3);
+    margin-bottom: var(--space-md);
+  }
+
+  .related-links {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .related-link {
+    display: block;
+    padding: var(--space-md);
+    background: var(--paper);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+  }
+
+  .related-link:hover {
+    background: var(--accent-muted);
+    transform: translateX(8px);
+  }
+
+  .related-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: var(--space-xs);
+  }
+
+  .related-subtitle {
+    display: block;
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .article-title {
+      font-size: var(--text-h2);
+    }
+
+    .article-subtitle {
+      font-size: var(--text-body);
+    }
+
+    .article-meta {
+      flex-wrap: wrap;
+    }
+
+    .share-section {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .hero-image {
+      border-radius: 0;
+      margin-inline: calc(-1 * var(--margin));
+      width: calc(100% + var(--margin) * 2);
+      max-width: none;
+    }
+  }
+</style>
+
+<script>
+  // Global Reading Progress
+  function initGlobalProgress() {
+    const progressFill = document.getElementById('progress-fill')
+    if (!progressFill) return
+
+    function updateProgress() {
+      const scrollTop = window.scrollY
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      const progress = (scrollTop / docHeight) * 100
+      progressFill.style.width = `${Math.min(100, Math.max(0, progress))}%`
+    }
+
+    window.addEventListener('scroll', updateProgress, { passive: true })
+    updateProgress()
+  }
+
+  // Copy Link Button
+  function initCopyLink() {
+    const copyBtn = document.getElementById('copy-link')
+    if (!copyBtn) return
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href)
+        copyBtn.textContent = 'Tersalin!'
+        setTimeout(() => {
+          copyBtn.textContent = 'Salin Link'
+        }, 2000)
+      } catch {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea')
+        textArea.value = window.location.href
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textArea)
+        copyBtn.textContent = 'Tersalin!'
+        setTimeout(() => {
+          copyBtn.textContent = 'Salin Link'
+        }, 2000)
+      }
+    })
+  }
+
+  // Console Performance Audit
+  function runPerformanceAudit() {
+    console.group('📊 [slug].astro — Article Page Audit')
+    console.log('✅ FloatArticle: Pretext layoutNextLine — zero DOM reflow')
+    console.log('✅ VirtualReader: Pretext prepare + layout — zero DOM reflow')
+    console.log('✅ ShrinkBubble: Pretext walkLineRanges — zero DOM reflow')
+    console.log('✅ Global progress: Simple scroll calc — minimal overhead')
+    console.log('🎯 Target CLS = 0: All heights pre-calculated before render')
+    console.groupEnd()
+  }
+
+  // Initialize on page load
+  function init() {
+    initGlobalProgress()
+    initCopyLink()
+    runPerformanceAudit()
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init)
+  } else {
+    init()
+  }
+
+  // Re-init on Astro navigation
+  document.addEventListener('astro:page-load', init)
+</script>

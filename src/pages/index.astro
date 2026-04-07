@@ -1,17 +1,695 @@
 ---
+/**
+ * index.astro — Landing page magazine (redesigned)
+ * 
+ * Struktur baru:
+ * - Hero: nama magazine + tagline tentang Pretext
+ * - Demo Navigation: 4 section dengan live preview mini
+ * - Artikel Section: grid 2 kolom dari content collection
+ */
 
+import { getCollection } from 'astro:content'
+import MagazineLayout from '../layouts/MagazineLayout.astro'
+import MasonryGrid from '../components/MasonryGrid.astro'
+import ShrinkBubble from '../components/ShrinkBubble.astro'
+import FloatArticle from '../components/FloatArticle.astro'
+import VirtualReader from '../components/VirtualReader.astro'
+
+// Get articles from content collection
+const allArticles = await getCollection('articles')
+
+// Transform untuk MasonryGrid format
+const articleCards = allArticles.map((article) => ({
+  title: article.data.title,
+  excerpt: article.data.excerpt,
+  image: article.data.featuredImage,
+  slug: article.id.replace('/index', ''),
+}))
+
+// Demo mini content
+const floatDemoContent = `Pretext menghitung posisi setiap baris teks secara matematis, memungkinkan text wrapping yang presisi di sekitar gambar tanpa menggunakan CSS float yang unpredictable.`
+
+const virtualDemoParas = [
+  "Virtual scrolling memastikan hanya paragraf visible yang di-render ke DOM.",
+  "Height dikalkulasi matematis — zero reflow, performa konsisten.",
+]
+
+// Mini articles untuk masonry preview
+const miniArticles = [
+  { title: 'Tipografi Digital', excerpt: 'Evolusi cara kita membaca.', slug: 'tipografi' },
+  { title: 'Arsitektur Info', excerpt: 'Menyusun konten modern.', slug: 'arsitektur' },
+  { title: 'Pretext Zero Reflow', excerpt: 'Kalkulasi tanpa DOM.', slug: 'pretext' },
+  { title: 'Warna & Emosi', excerpt: 'Psikologi dalam desain.', slug: 'warna' },
+  { title: 'Layout Elegan', excerpt: 'Grid yang responsif.', slug: 'layout' },
+  { title: 'Mobile Reading', excerpt: 'UX yang terabaikan.', slug: 'mobile' },
+]
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<MagazineLayout title="Pretext Magazine — Editorial Modern">
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-content">
+        <p class="hero-eyebrow">Edisi Perdana</p>
+        <h1 class="hero-title">
+          Pretext<br />
+          <span class="hero-title-accent">Magazine</span>
+        </h1>
+        <p class="hero-tagline">
+          Editorial modern dengan tipografi presisi. Zero reflow, zero layout shift — 
+          powered by <a href="https://github.com/chenglou/pretext" target="_blank">@chenglou/pretext</a>.
+        </p>
+        <div class="hero-cta">
+          <a href="#demos" class="btn btn-primary">Lihat Demo</a>
+          <a href="#articles" class="btn btn-secondary">Baca Artikel</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Demo Navigation Section -->
+    <section id="demos" class="demos-section">
+      <div class="section-intro">
+        <h2>Teknologi Pretext</h2>
+        <p>Empat efek layout berbasis kalkulasi matematis — tanpa menyentuh DOM.</p>
+      </div>
+
+      <!-- Demo Strip 1: Masonry -->
+      <div class="demo-strip">
+        <div class="demo-info">
+          <h3>Masonry Layout</h3>
+          <p>
+            Grid dinamis dengan height card yang dikalkulasi secara presisi. 
+            Tidak perlu DOM measurement — semua posisi ditentukan sebelum render.
+          </p>
+          <a href="/demo/masonry" class="demo-link">Lihat Demo Penuh →</a>
+        </div>
+        <div class="demo-preview masonry-preview">
+          <div class="mini-masonry">
+            {miniArticles.slice(0, 6).map((art, i) => (
+              <div class="mini-card" style={`--delay: ${i * 0.1}s`}>
+                <span class="mini-title">{art.title}</span>
+                <span class="mini-excerpt">{art.excerpt}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Strip 2: Virtual Reader -->
+      <div class="demo-strip reverse">
+        <div class="demo-info">
+          <h3>Virtual Reader</h3>
+          <p>
+            Virtual scrolling untuk artikel panjang. Height setiap paragraf dihitung 
+            matematis, bukan DOM measurement — hasilnya zero reflow.
+          </p>
+          <a href="/demo/virtual-reader" class="demo-link">Lihat Demo Penuh →</a>
+        </div>
+        <div class="demo-preview virtual-preview">
+          <div class="mini-reader">
+            <div class="mini-progress">
+              <div class="mini-progress-fill" style="width: 45%"></div>
+            </div>
+            <div class="mini-paras">
+              {virtualDemoParas.map((p) => (
+                <p class="mini-para">{p}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Strip 3: Float Article -->
+      <div class="demo-strip">
+        <div class="demo-info">
+          <h3>Float Article</h3>
+          <p>
+            Teks mengalir presisi di sekitar gambar menggunakan layoutNextLine(). 
+            Setiap baris diposisikan absolute — bukan CSS float yang unpredictable.
+          </p>
+          <a href="/demo/float-article" class="demo-link">Lihat Demo Penuh →</a>
+        </div>
+        <div class="demo-preview float-preview">
+          <div class="mini-float">
+            <div class="mini-float-image"></div>
+            <div class="mini-float-lines">
+              <span class="mini-line short"></span>
+              <span class="mini-line short"></span>
+              <span class="mini-line short"></span>
+              <span class="mini-line"></span>
+              <span class="mini-line"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Strip 4: Shrink Bubble -->
+      <div class="demo-strip reverse">
+        <div class="demo-info">
+          <h3>Shrink-Wrap Bubble</h3>
+          <p>
+            Pull quotes dengan lebar optimal. Binary search O(log n) menemukan 
+            width yang "memeluk" teks — 97% lebih efisien dari iterasi linear.
+          </p>
+          <a href="/demo/shrink-bubble" class="demo-link">Lihat Demo Penuh →</a>
+        </div>
+        <div class="demo-preview bubble-preview">
+          <div class="mini-bubbles">
+            <ShrinkBubble
+              quote="Desain yang baik adalah jelas."
+              attribution="Joe Sparano"
+              maxWidth={320}
+            />
+            <ShrinkBubble
+              quote="Less is more."
+              attribution="Mies van der Rohe"
+              maxWidth={200}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Articles Section -->
+    <section id="articles" class="articles-section">
+      <div class="section-intro">
+        <h2>Tulisan</h2>
+        <p>Artikel terbaru tentang tipografi, desain, dan teknologi web.</p>
+      </div>
+      
+      {articleCards.length > 0 ? (
+        <div class="articles-grid">
+          {articleCards.map((article) => (
+            <a href={`/content/${article.slug}`} class="article-card">
+              {article.image && (
+                <div class="article-image">
+                  <img src={article.image} alt="" loading="lazy" />
+                </div>
+              )}
+              <div class="article-content">
+                <h3 class="article-title">{article.title}</h3>
+                <p class="article-excerpt">{article.excerpt}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="no-articles">Belum ada artikel. Segera hadir!</p>
+      )}
+    </section>
+  </main>
+  
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <h2 class="footer-logo">Pretext Magazine</h2>
+        <p class="footer-tagline">Tipografi presisi. Zero reflow. Editorial modern.</p>
+      </div>
+      <nav class="footer-links">
+        <a href="#demos">Demo</a>
+        <a href="#articles">Tulisan</a>
+        <a href="https://github.com/chenglou/pretext" target="_blank" rel="noopener">Pretext Library</a>
+        <a href="https://astro.build" target="_blank" rel="noopener">Built with Astro</a>
+      </nav>
+      <p class="footer-copyright">
+        &copy; 2026 Pretext Magazine. Powered by <a href="https://github.com/chenglou/pretext">@chenglou/pretext</a>
+      </p>
+    </div>
+  </footer>
+</MagazineLayout>
+
+<style>
+  /* Hero Section */
+  .hero {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    padding: var(--space-xl) var(--margin);
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+
+  .hero-content {
+    max-width: 700px;
+  }
+
+  .hero-eyebrow {
+    font-size: var(--text-small);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: var(--space-sm);
+  }
+
+  .hero-title {
+    font-size: var(--text-hero);
+    font-weight: 800;
+    line-height: 0.95;
+    margin-bottom: var(--space-md);
+    letter-spacing: -0.03em;
+  }
+
+  .hero-title-accent {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-tagline {
+    font-size: var(--text-h3);
+    color: var(--muted);
+    max-width: 550px;
+    margin-bottom: var(--space-lg);
+    line-height: var(--leading-relaxed);
+  }
+
+  .hero-tagline a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.875rem 1.75rem;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: 500;
+    border-radius: 4px;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--accent);
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  /* Section Intro */
+  .section-intro {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 var(--margin);
+    margin-bottom: var(--space-lg);
+    text-align: center;
+  }
+
+  .section-intro h2 {
+    margin-bottom: var(--space-xs);
+  }
+
+  .section-intro p {
+    color: var(--muted);
+    max-width: 50ch;
+    margin: 0 auto;
+  }
+
+  /* Demos Section */
+  .demos-section {
+    padding: var(--space-xl) 0;
+    background: var(--surface);
+  }
+
+  .demo-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-lg);
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: var(--space-lg) var(--margin);
+    align-items: center;
+  }
+
+  .demo-strip.reverse {
+    direction: rtl;
+  }
+
+  .demo-strip.reverse > * {
+    direction: ltr;
+  }
+
+  .demo-info h3 {
+    font-size: var(--text-h2);
+    margin-bottom: var(--space-sm);
+  }
+
+  .demo-info p {
+    color: var(--muted);
+    margin-bottom: var(--space-md);
+    line-height: var(--leading-relaxed);
+  }
+
+  .demo-link {
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .demo-link:hover {
+    text-decoration: underline;
+  }
+
+  .demo-preview {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: var(--space-md);
+    box-shadow: var(--shadow-md);
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Mini Masonry Preview */
+  .mini-masonry {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mini-card {
+    background: var(--surface);
+    padding: 10px;
+    border-radius: 4px;
+    animation: fadeInUp 0.4s ease forwards;
+    animation-delay: var(--delay);
+    opacity: 0;
+  }
+
+  .mini-card:nth-child(2),
+  .mini-card:nth-child(5) {
+    grid-row: span 2;
+  }
+
+  .mini-title {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .mini-excerpt {
+    display: block;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Mini Virtual Reader Preview */
+  .mini-reader {
+    width: 100%;
+  }
+
+  .mini-progress {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .mini-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    animation: progressPulse 2s ease infinite;
+  }
+
+  @keyframes progressPulse {
+    0%, 100% { width: 35%; }
+    50% { width: 55%; }
+  }
+
+  .mini-para {
+    font-size: 0.75rem;
+    color: var(--ink);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  /* Mini Float Preview */
+  .mini-float {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .mini-float-image {
+    width: 80px;
+    height: 100px;
+    background: linear-gradient(135deg, var(--accent-muted) 0%, var(--border) 100%);
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .mini-float-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .mini-line {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    animation: lineShimmer 1.5s ease infinite;
+  }
+
+  .mini-line.short {
+    width: 100%;
+  }
+
+  .mini-line:not(.short) {
+    width: 100%;
+  }
+
+  @keyframes lineShimmer {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  /* Mini Bubbles Preview */
+  .mini-bubbles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    transform: scale(0.7);
+    transform-origin: top center;
+  }
+
+  .mini-bubbles :global(.shrink-bubble) {
+    margin: 0;
+    padding: 8px 12px;
+  }
+
+  .mini-bubbles :global(.quote-text) {
+    font-size: 0.875rem !important;
+  }
+
+  .mini-bubbles :global(.quote-attribution) {
+    font-size: 0.65rem !important;
+  }
+
+  /* Articles Section */
+  .articles-section {
+    padding: var(--space-xl) 0;
+  }
+
+  .articles-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-lg);
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 0 var(--margin);
+  }
+
+  .article-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    text-decoration: none;
+    transition: transform var(--transition-base), box-shadow var(--transition-base);
+  }
+
+  .article-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .article-image {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+
+  .article-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-slow);
+  }
+
+  .article-card:hover .article-image img {
+    transform: scale(1.05);
+  }
+
+  .article-content {
+    padding: var(--space-md);
+  }
+
+  .article-title {
+    font-size: var(--text-h3);
+    margin-bottom: var(--space-xs);
+    color: var(--ink);
+  }
+
+  .article-card:hover .article-title {
+    color: var(--accent);
+  }
+
+  .article-excerpt {
+    font-size: var(--text-body);
+    color: var(--muted);
+    line-height: var(--leading-relaxed);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .no-articles {
+    text-align: center;
+    color: var(--muted);
+    padding: var(--space-xl);
+  }
+
+  /* Footer */
+  .site-footer {
+    background: var(--ink);
+    color: var(--paper);
+    padding: var(--space-xl) var(--margin);
+  }
+
+  .footer-content {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .footer-brand {
+    margin-bottom: var(--space-md);
+  }
+
+  .footer-logo {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    margin-bottom: var(--space-xs);
+  }
+
+  .footer-tagline {
+    color: var(--muted);
+  }
+
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-md);
+  }
+
+  .footer-links a {
+    color: var(--paper);
+    opacity: 0.8;
+    text-decoration: none;
+    font-size: var(--text-small);
+  }
+
+  .footer-links a:hover {
+    opacity: 1;
+    color: var(--accent);
+  }
+
+  .footer-copyright {
+    font-size: var(--text-caption);
+    color: var(--muted);
+    padding-top: var(--space-md);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .footer-copyright a {
+    color: var(--accent);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .hero {
+      min-height: auto;
+      padding-top: var(--space-lg);
+    }
+
+    .demo-strip {
+      grid-template-columns: 1fr;
+    }
+
+    .demo-strip.reverse {
+      direction: ltr;
+    }
+
+    .demo-preview {
+      order: -1;
+    }
+
+    .articles-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .mini-masonry {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .mini-card:nth-child(2),
+    .mini-card:nth-child(5) {
+      grid-row: span 1;
+    }
+  }
+</style>
+

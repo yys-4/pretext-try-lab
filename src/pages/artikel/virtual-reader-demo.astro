@@ -1,0 +1,220 @@
+---
+/**
+ * virtual-reader-demo.astro — Demo page untuk VirtualReader
+ * 
+ * Halaman ini menunjukkan VirtualReader dengan artikel panjang
+ * untuk testing virtualisasi dan progress indicator.
+ */
+
+import MagazineLayout from '../../layouts/MagazineLayout.astro'
+import VirtualReader from '../../components/VirtualReader.astro'
+
+// Artikel panjang dengan 50+ paragraf untuk demo virtualisasi
+const paragraphs = [
+  "Dalam lanskap teknologi web modern, performa adalah raja. Setiap milidetik yang dihabiskan untuk rendering halaman dapat berarti perbedaan antara pengguna yang tinggal atau pergi. Di sinilah konsep 'zero reflow' menjadi sangat penting — sebuah pendekatan revolusioner yang menghilangkan kebutuhan untuk mengukur elemen DOM secara berulang.",
+
+  "Pretext adalah library JavaScript yang mengubah cara kita berpikir tentang layout teks. Alih-alih mengandalkan browser untuk menghitung dimensi teks melalui DOM manipulation yang mahal, Pretext melakukan kalkulasi secara matematis menggunakan Canvas API. Hasilnya? Kecepatan yang luar biasa.",
+
+  "Bayangkan sebuah artikel dengan 100 paragraf. Dengan pendekatan tradisional menggunakan getBoundingClientRect(), browser harus melakukan layout pass untuk setiap paragraf. Ini berarti 100 kali reflow — operasi yang sangat mahal dalam rendering pipeline browser.",
+
+  "Dengan Pretext, kita cukup memanggil prepare() sekali untuk setiap paragraf, kemudian layout() dengan parameter containerWidth dan lineHeight. Semua kalkulasi terjadi di JavaScript, tanpa menyentuh DOM sama sekali. Benchmark menunjukkan perbedaan yang signifikan: 1-5ms vs 50-200ms.",
+
+  "Virtual scrolling adalah teknik yang sudah lama digunakan dalam aplikasi dengan daftar panjang. Konsepnya sederhana: hanya render item yang terlihat di viewport. Item di luar viewport diganti dengan placeholder yang memiliki height exact sama dengan item aslinya.",
+
+  "Kombinasi Pretext dengan virtual scrolling menciptakan pengalaman membaca yang sempurna untuk artikel panjang. Karena kita sudah mengetahui height setiap paragraf sebelum rendering, placeholder dapat dibuat dengan akurasi pixel-perfect.",
+
+  "IntersectionObserver adalah API modern yang memungkinkan kita mendeteksi kapan elemen memasuki atau keluar dari viewport dengan efisien. Tidak seperti scroll event listener yang fire terus-menerus, IntersectionObserver hanya dipanggil saat threshold tercapai.",
+
+  "ResizeObserver melengkapi toolkit kita dengan kemampuan mendeteksi perubahan ukuran container. Saat pengguna resize browser window, kita perlu menghitung ulang layout. Dengan Pretext, recalculation ini terjadi hampir instan karena hanya operasi aritmatika.",
+
+  "Progress bar reading adalah fitur yang sering diminta pengguna. Dengan mengetahui total height konten dan scroll position, kita dapat menampilkan persentase progress dengan akurat. Tidak ada tebakan, tidak ada estimasi — hanya kalkulasi matematis yang presisi.",
+
+  "Estimasi waktu baca dihitung dari total jumlah baris dikali rata-rata kata per baris. Untuk lebar kolom 72 karakter, kita dapat mengasumsikan sekitar 10-12 kata per baris. Dengan reading speed 200 WPM, kita mendapat estimasi yang cukup akurat.",
+
+  "Accessibility tidak boleh dilupakan. Progress bar memiliki role='progressbar' dengan aria-valuenow yang diupdate secara real-time. Screen reader dapat mengumumkan progress reading kepada pengguna dengan visual impairment.",
+
+  "Font loading adalah tantangan tersendiri. Pretext membutuhkan font yang sudah loaded untuk kalkulasi yang akurat. Kita menggunakan document.fonts.ready untuk memastikan semua kalkulasi terjadi setelah font tersedia.",
+
+  "Cache management penting untuk performa. Setiap prepared text disimpan dalam cache agar tidak perlu dihitung ulang. Saat navigasi (Astro View Transitions), cache dibersihkan untuk menghindari memory leak.",
+
+  "CSS Custom Properties (CSS Variables) memungkinkan theming yang fleksibel. Font size, line height, dan spacing semua dikontrol melalui variabel yang dapat di-override di level komponen atau bahkan per-artikel.",
+
+  "Drop cap adalah sentuhan editorial klasik yang memberikan kesan magazine cetak. Dengan Pretext, kita dapat menghitung space yang dibutuhkan drop cap tanpa trial-and-error di DOM.",
+
+  "Binary search digunakan untuk menemukan paragraf pertama dan terakhir yang visible di viewport. Dengan kompleksitas O(log n), pencarian ini sangat efisien bahkan untuk ribuan paragraf.",
+
+  "Overscan adalah teknik render buffer — kita render beberapa paragraf ekstra di atas dan bawah viewport. Ini mencegah 'blank flash' saat scroll cepat karena paragraf berikutnya sudah siap ditampilkan.",
+
+  "RequestAnimationFrame digunakan untuk throttle scroll handler. Ini memastikan rendering sinkron dengan refresh rate display, menghasilkan scroll yang smooth tanpa jank atau stutter.",
+
+  "Memory efficiency adalah pertimbangan penting. Dengan hanya merender paragraf yang visible, DOM tetap ringan meskipun artikel memiliki ratusan paragraf. GC (Garbage Collector) juga lebih happy.",
+
+  "TypeScript memberikan type safety yang crucial. Setiap fungsi memiliki type annotation yang jelas, mencegah bug runtime yang sulit di-debug. Interface seperti ParagraphMeta mendokumentasikan struktur data dengan baik.",
+
+  "Sekarang mari kita bicara tentang tipografi Indonesia. Bahasa kita memiliki kata-kata panjang seperti 'mempertanggungjawabkan' yang dapat menyebabkan masalah line breaking jika tidak ditangani dengan baik.",
+
+  "Pretext menangani Unicode dengan benar. Teks Indonesia, lengkap dengan aksara daerah atau emoji, akan di-layout dengan akurat. Ini penting untuk konten yang beragam dan inklusif.",
+
+  "Hyphenation adalah fitur yang sering diminta tapi jarang diimplementasikan dengan baik. Pretext mendukung soft hyphen (­) untuk memberikan hint ke algoritma layout tentang di mana kata boleh diputus.",
+
+  "Justifikasi teks (text-align: justify) sering menghasilkan spacing yang tidak merata dalam CSS tradisional. Pretext memberikan kontrol lebih granular atas spacing antar kata.",
+
+  "Line height yang nyaman untuk membaca adalah 1.5-1.75 dari font size. Untuk body text 18px, line height 30-32px memberikan breathing room yang cukup tanpa membuat paragraf terlihat terlalu sparse.",
+
+  "Column width 72 karakter adalah standar yang sudah teruji. Terlalu lebar membuat mata lelah tracking dari ujung kanan ke kiri baris berikutnya. Terlalu sempit membuat terlalu banyak hyphenation.",
+
+  "Contrast ratio antara teks dan background harus minimal 4.5:1 untuk WCAG AA compliance. Dengan ink #0A0A0A di atas paper #F5F2ED, kita mendapat ratio sekitar 13:1 — excellent.",
+
+  "Responsive design tidak hanya tentang breakpoint. Dengan fluid typography menggunakan clamp(), teks scale secara smooth sesuai viewport width tanpa jumps yang kasar.",
+
+  "Mobile reading adalah use case yang sering diabaikan. Dengan virtual scrolling, artikel panjang tetap performant di perangkat dengan RAM terbatas. DOM size yang kecil = less memory = less janky scrolling.",
+
+  "Battery life juga terpengaruh oleh rendering efficiency. Fewer reflows = less CPU usage = longer battery life. User mungkin tidak menyadarinya langsung, tapi mereka akan appreciate device yang tidak cepat panas.",
+
+  "SEO tidak terpengaruh oleh virtual scrolling karena Astro melakukan SSG (Static Site Generation). Semua konten ada di HTML awal — search engine crawler melihat artikel lengkap.",
+
+  "Social media previews (Open Graph) juga tetap berfungsi normal. Meta tags di-generate di server time dengan konten yang appropriate untuk sharing di Twitter, Facebook, atau LinkedIn.",
+
+  "Print stylesheet adalah pertimbangan yang jarang dipikirkan. Dengan @media print, kita dapat mengoptimalkan layout untuk printing tanpa virtual scrolling yang tidak relevan di kertas.",
+
+  "Analytics dapat track reading depth dengan akurat. Kita tahu persis berapa persen artikel yang sudah di-scroll oleh user, memberikan insight tentang engagement content.",
+
+  "A/B testing typography menjadi lebih mudah. Karena layout adalah operasi matematika, kita dapat menghitung impact perubahan font size atau line height tanpa rendering di browser.",
+
+  "Performance monitoring dengan tools seperti Web Vitals menjadi lebih predictable. CLS (Cumulative Layout Shift) mendekati 0 karena tidak ada surprise layout changes.",
+
+  "LCP (Largest Contentful Paint) juga improved karena kita tidak menunggu font loading untuk initial render struktur. Content appears quickly, typography settles gracefully.",
+
+  "FID (First Input Delay) minimal karena main thread tidak diblock oleh layout calculations. User dapat mulai scrolling immediately tanpa perceived lag.",
+
+  "INP (Interaction to Next Paint) — metric baru yang menggantikan FID — juga excellent karena setiap interaction response hampir instant berkat efficient rendering.",
+
+  "Developer experience tidak kalah pentingnya. Dengan TypeScript dan clear API, onboarding developer baru menjadi lebih cepat. Kode self-documenting mengurangi kebutuhan extensive documentation.",
+
+  "Testing virtual scrolling memerlukan pendekatan khusus. Unit test dapat verify kalkulasi height. Integration test dapat simulate scrolling. Visual regression test menangkap perubahan tampilan.",
+
+  "Debugging lebih mudah dengan console.time() benchmark yang built-in. Developer dapat melihat exactly berapa lama setiap operasi memakan waktu, identifying bottleneck dengan cepat.",
+
+  "Browser DevTools Performance panel adalah teman terbaik kita. Kita dapat record scroll session dan analyze apakah ada forced reflow yang unnecessary atau long tasks yang blocking.",
+
+  "Bundle size adalah concern yang valid. Pretext library sendiri cukup ringan, dan dengan tree-shaking modern bundler, hanya fungsi yang digunakan yang masuk ke final bundle.",
+
+  "Code splitting di Astro terjadi otomatis. Script hanya di-load di halaman yang menggunakan VirtualReader, tidak mempengaruhi halaman lain di website.",
+
+  "Service Worker dapat cache kalkulasi layout untuk offline reading. User yang sudah pernah membaca artikel akan mendapat instant experience di kunjungan berikutnya.",
+
+  "Progressive enhancement adalah prinsip yang kita pegang. Jika JavaScript disabled, konten tetap readable dalam format static. Virtual scrolling adalah enhancement, bukan requirement.",
+
+  "Graceful degradation untuk browser lama juga dipertimbangkan. Jika IntersectionObserver atau ResizeObserver tidak tersedia, kita fallback ke scroll event listener.",
+
+  "Accessibility audit dengan tools seperti axe atau Lighthouse memvalidasi bahwa virtual scrolling tidak merusak accessibility. Semantic HTML tetap terjaga.",
+
+  "Internationalization (i18n) support built-in dengan setLocale(). Pretext dapat handle berbagai bahasa dengan karakteristik typographic yang berbeda.",
+
+  "Right-to-left (RTL) languages seperti Arabic atau Hebrew juga supported. Layout calculation memperhitungkan text direction untuk hasil yang akurat.",
+
+  "Emoji dan Unicode symbols rendered correctly. Pretext menggunakan grapheme clusters untuk mengukur text, bukan character count yang bisa misleading.",
+
+  "Demikianlah perjalanan kita melalui implementasi VirtualReader — sebuah komponen yang menggabungkan best practices modern web development dengan teknik tipografi presisi. Semoga artikel ini memberikan insight yang berguna untuk project Anda.",
+]
+---
+
+<MagazineLayout title="Virtual Reader Demo — Pretext Magazine">
+  <main class="article-page">
+    <header class="article-header grid">
+      <div class="col-full">
+        <a href="/" class="back-link">← Kembali ke Home</a>
+        <h1 class="article-title">Virtual Reader: Zero Reflow Typography</h1>
+        <p class="article-subtitle">
+          Eksplorasi mendalam tentang teknik virtual scrolling dengan kalkulasi layout matematis
+        </p>
+        <div class="article-meta">
+          <span>oleh <strong>Tim Pretext</strong></span>
+          <span class="separator">·</span>
+          <span class="date">31 Maret 2026</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="article-content grid">
+      <div class="col-full">
+        <VirtualReader 
+          paragraphs={paragraphs}
+          font='18px "DM Sans"'
+          lineHeight={32}
+          readingSpeed={200}
+        />
+      </div>
+    </div>
+  </main>
+</MagazineLayout>
+
+<style>
+  .article-page {
+    padding-block: var(--space-lg);
+  }
+
+  .article-header {
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .back-link {
+    display: inline-block;
+    font-size: var(--text-small);
+    color: var(--muted);
+    margin-bottom: var(--space-md);
+    transition: color var(--transition-fast);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .article-title {
+    font-size: var(--text-h1);
+    margin-bottom: var(--space-sm);
+    max-width: 20ch;
+  }
+
+  .article-subtitle {
+    font-size: var(--text-h3);
+    color: var(--muted);
+    max-width: 50ch;
+    line-height: var(--leading-snug);
+    margin-bottom: var(--space-md);
+  }
+
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+
+  .separator {
+    color: var(--border);
+  }
+
+  .article-content {
+    max-width: 900px;
+    margin-inline: auto;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .article-title {
+      font-size: var(--text-h2);
+    }
+
+    .article-subtitle {
+      font-size: var(--text-body);
+    }
+
+    .article-meta {
+      flex-wrap: wrap;
+    }
+  }
+</style>

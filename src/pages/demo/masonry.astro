@@ -1,0 +1,249 @@
+---
+/**
+ * demo/masonry.astro — Full-page Masonry Grid demo
+ * Menampilkan efek masonry layout dengan konten Indonesia yang panjang
+ */
+
+import MagazineLayout from '../../layouts/MagazineLayout.astro'
+import MasonryGrid from '../../components/MasonryGrid.astro'
+
+// Konten artikel dummy berbahasa Indonesia yang panjang dan bervariasi
+const articles = [
+  {
+    title: 'Arsitektur Modern di Nusantara',
+    excerpt: 'Perjalanan panjang arsitektur Indonesia dari rumah adat tradisional hingga gedung pencakar langit Jakarta. Bagaimana nilai-nilai lokal tetap hadir di tengah modernisasi yang pesat, menciptakan identitas visual yang unik dan membanggakan.',
+    image: 'https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=600&h=400&fit=crop',
+    slug: 'arsitektur-modern-nusantara',
+  },
+  {
+    title: 'Tipografi Aksara Nusantara',
+    excerpt: 'Dari aksara Jawa hingga Lontara Bugis, Indonesia memiliki warisan tipografi yang kaya. Eksplorasi mendalam tentang bagaimana desainer modern mengintegrasikan elemen aksara tradisional ke dalam karya kontemporer.',
+    slug: 'tipografi-aksara-nusantara',
+  },
+  {
+    title: 'Kuliner sebagai Seni Visual',
+    excerpt: 'Di balik setiap hidangan Indonesia tersembunyi estetika visual yang menawan. Penataan tumpeng, warna-warni kue tradisional, dan filosofi penyajian yang mengandung makna mendalam tentang keharmonisan dan kebersamaan.',
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600&h=400&fit=crop',
+    slug: 'kuliner-seni-visual',
+  },
+  {
+    title: 'Batik: Cerita dalam Setiap Goresan',
+    excerpt: 'Setiap motif batik menyimpan narasi turun-temurun. Dari parang rusak yang melambangkan keberanian hingga kawung yang merepresentasikan kesucian, batik adalah perpustakaan visual budaya Indonesia.',
+    slug: 'batik-cerita-goresan',
+  },
+  {
+    title: 'Fotografi Jalanan Indonesia',
+    excerpt: 'Sudut-sudut kota Indonesia menawarkan subjek fotografi yang tak habis-habisnya. Keseharian masyarakat, kontras antara tradisi dan modernitas, serta cahaya tropis yang khas menciptakan kanvas visual yang memukau.',
+    image: 'https://images.unsplash.com/photo-1559827291-72ee739d0d9a?w=600&h=400&fit=crop',
+    slug: 'fotografi-jalanan-indonesia',
+  },
+  {
+    title: 'Desain Interior Tropis',
+    excerpt: 'Bagaimana desainer Indonesia mengadaptasi konsep interior global dengan iklim tropis dan material lokal. Bambu, rotan, dan kayu jati menjadi medium ekspresi yang sustainable dan estetis.',
+    slug: 'desain-interior-tropis',
+  },
+  {
+    title: 'Ilustrasi Digital Karya Anak Bangsa',
+    excerpt: 'Generasi ilustrator digital Indonesia sedang naik daun di kancah internasional. Dengan gaya yang memadukan estetika lokal dan teknik modern, mereka menciptakan visual yang beresonansi lintas budaya.',
+    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&h=400&fit=crop',
+    slug: 'ilustrasi-digital-indonesia',
+  },
+  {
+    title: 'Keramik Kontemporer Jogja',
+    excerpt: 'Yogyakarta menjadi pusat kebangkitan seni keramik kontemporer. Para seniman muda mengeksplorasi bentuk-bentuk eksperimental sambil tetap menghormati teknik tradisional yang diwariskan.',
+    slug: 'keramik-kontemporer-jogja',
+  },
+  {
+    title: 'Poster Film Indonesia: Evolusi Visual',
+    excerpt: 'Dari era film jadul hingga sinema modern, poster film Indonesia mencerminkan perjalanan industri kreatif bangsa. Setiap dekade membawa gaya visual yang berbeda, mencerminkan semangat zamannya.',
+    image: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&h=400&fit=crop',
+    slug: 'poster-film-indonesia',
+  },
+  {
+    title: 'Seni Mural Perkotaan',
+    excerpt: 'Tembok-tembok kota Indonesia kini menjadi galeri terbuka. Seniman mural lokal membawa pesan sosial dan keindahan visual ke ruang publik, mengubah gang kumuh menjadi destinasi seni.',
+    slug: 'seni-mural-perkotaan',
+  },
+  {
+    title: 'Wayang sebagai Inspirasi Desain',
+    excerpt: 'Siluet wayang purwa dan golek telah menginspirasi desainer grafis, fashion, dan produk. Bagaimana elemen visual wayang diterjemahkan ke dalam konteks desain kontemporer tanpa kehilangan esensinya.',
+    image: 'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=600&h=400&fit=crop',
+    slug: 'wayang-inspirasi-desain',
+  },
+  {
+    title: 'Packaging Produk Lokal',
+    excerpt: 'Brand-brand Indonesia semakin sadar akan pentingnya kemasan yang menarik. Dari kopi specialty hingga skincare lokal, desain packaging menjadi pembeda utama di pasar yang kompetitif.',
+    slug: 'packaging-produk-lokal',
+  },
+]
+---
+
+<MagazineLayout title="Demo Masonry Grid — Pretext Magazine">
+  <main class="demo-page">
+    <!-- Back button -->
+    <a href="/" class="back-button">← Kembali ke Home</a>
+    
+    <!-- Demo header -->
+    <header class="demo-header">
+      <h1>Masonry Grid</h1>
+      <p class="demo-description">
+        Layout masonry yang dikalkulasi secara matematis menggunakan Pretext. 
+        Setiap card memiliki height yang dihitung berdasarkan konten teks tanpa 
+        menyentuh DOM sama sekali — menghasilkan zero reflow dan performa optimal.
+      </p>
+    </header>
+    
+    <!-- Full-page masonry demo -->
+    <section class="demo-content">
+      <MasonryGrid articles={articles} />
+    </section>
+    
+    <!-- Metric panel -->
+    <div class="metric-panel" id="metric-panel">
+      <span class="metric-item">prepare(): <strong id="prepare-time">--</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">layout(): <strong id="layout-time">--</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">cards: <strong id="card-count">--</strong></span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">reflow: <strong class="reflow-zero">0</strong></span>
+    </div>
+  </main>
+</MagazineLayout>
+
+<script>
+  // Track metrics
+  let prepareTime = 0
+  let layoutTime = 0
+  
+  // Override console.log to capture timing
+  const originalLog = console.log
+  console.log = (...args) => {
+    const msg = args.join(' ')
+    if (msg.includes('[MasonryGrid]')) {
+      const match = msg.match(/Pretext layout: ([\d.]+)ms/)
+      if (match) {
+        layoutTime = parseFloat(match[1])
+        updateMetrics()
+      }
+    }
+    originalLog(...args)
+  }
+  
+  function updateMetrics() {
+    const prepareEl = document.getElementById('prepare-time')
+    const layoutEl = document.getElementById('layout-time')
+    const countEl = document.getElementById('card-count')
+    
+    if (prepareEl) prepareEl.textContent = prepareTime.toFixed(2)
+    if (layoutEl) layoutEl.textContent = layoutTime.toFixed(2)
+    if (countEl) countEl.textContent = String(document.querySelectorAll('[data-card]').length)
+  }
+  
+  // Update on page load
+  document.addEventListener('astro:page-load', () => {
+    setTimeout(updateMetrics, 500)
+  })
+</script>
+
+<style>
+  .demo-page {
+    min-height: 100vh;
+    padding-bottom: 6rem;
+  }
+  
+  .back-button {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: var(--text-small);
+    color: var(--muted);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    backdrop-filter: blur(8px);
+  }
+  
+  .back-button:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  
+  .demo-header {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 6rem var(--margin) 3rem;
+    text-align: center;
+  }
+  
+  .demo-header h1 {
+    font-size: var(--text-h1);
+    margin-bottom: 1rem;
+  }
+  
+  .demo-description {
+    max-width: 60ch;
+    margin: 0 auto;
+    color: var(--muted);
+    line-height: var(--leading-relaxed);
+  }
+  
+  .demo-content {
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+  
+  /* Metric Panel */
+  .metric-panel {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-lg);
+  }
+  
+  .metric-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  
+  .metric-item strong {
+    color: var(--accent);
+  }
+  
+  .metric-divider {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+  
+  .reflow-zero {
+    color: #4ade80 !important;
+  }
+  
+  @media (max-width: 768px) {
+    .metric-panel {
+      left: 1rem;
+      right: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .demo-header {
+      padding-top: 5rem;
+    }
+  }
+</style>

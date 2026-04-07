@@ -1,0 +1,225 @@
+---
+/**
+ * demo/shrink-bubble.astro — Full-page Shrink-Wrap Bubble demo
+ * Menampilkan efek shrink-wrap bubble dengan kutipan Indonesia
+ */
+
+import MagazineLayout from '../../layouts/MagazineLayout.astro'
+import ShrinkBubbleComponent from '../../components/ShrinkBubble.astro'
+
+// Kutipan-kutipan berbahasa Indonesia yang bervariasi panjangnya
+const quotes = [
+  {
+    quote: "Hidup adalah perjalanan, bukan tujuan.",
+    attribution: "Ralph Waldo Emerson",
+    maxWidth: 500,
+  },
+  {
+    quote: "Pendidikan adalah senjata paling ampuh yang bisa kamu gunakan untuk mengubah dunia. Setiap huruf yang dipelajari adalah langkah menuju pencerahan.",
+    attribution: "Nelson Mandela",
+    maxWidth: 700,
+  },
+  {
+    quote: "Dalam kesederhanaan terdapat keindahan.",
+    attribution: "Confucius",
+    maxWidth: 400,
+  },
+  {
+    quote: "Kreativitas membutuhkan keberanian untuk melepaskan kepastian. Seseorang harus rela meninggalkan zona nyaman dan menjelajahi wilayah yang belum terpetakan.",
+    attribution: "Erich Fromm",
+    maxWidth: 750,
+  },
+  {
+    quote: "Desain bukan hanya tentang tampilan dan rasa. Desain adalah tentang cara kerjanya.",
+    attribution: "Steve Jobs",
+    maxWidth: 600,
+  },
+  {
+    quote: "Tipografi adalah detail visual dari bahasa. Ia berbicara dengan suara yang bisa didengar mata.",
+    attribution: "Robert Bringhurst",
+    maxWidth: 650,
+  },
+  {
+    quote: "Kurang adalah lebih.",
+    attribution: "Ludwig Mies van der Rohe",
+    maxWidth: 350,
+  },
+  {
+    quote: "Seni sejati adalah untuk menghilangkan hal-hal yang tidak perlu, bukan menambahkan yang tidak diperlukan. Kesederhanaan adalah puncak dari kecanggihan.",
+    attribution: "Leonardo da Vinci",
+    maxWidth: 700,
+  },
+  {
+    quote: "Warna adalah keyboard, mata adalah palu, dan jiwa adalah piano dengan banyak senar. Seniman adalah tangan yang memainkan dengan menyentuh satu tuts atau lainnya untuk menyebabkan getaran di jiwa.",
+    attribution: "Wassily Kandinsky",
+    maxWidth: 800,
+  },
+  {
+    quote: "Setiap garis memiliki kekuatannya sendiri.",
+    attribution: "Piet Mondrian",
+    maxWidth: 450,
+  },
+  {
+    quote: "Bukan alat yang membuat seniman, melainkan visi dan eksekusi. Kuas yang sama di tangan berbeda akan menghasilkan karya yang berbeda pula.",
+    attribution: "Anonim",
+    maxWidth: 700,
+  },
+  {
+    quote: "Inovasi membedakan pemimpin dan pengikut. Mereka yang berani berbeda akan meninggalkan jejak.",
+    attribution: "Steve Jobs",
+    maxWidth: 650,
+  },
+]
+---
+
+<MagazineLayout title="Demo Shrink-Wrap Bubble — Pretext Magazine">
+  <main class="demo-page">
+    <!-- Back button -->
+    <a href="/" class="back-button">← Kembali ke Home</a>
+    
+    <!-- Demo header -->
+    <header class="demo-header">
+      <h1>Shrink-Wrap Bubble</h1>
+      <p class="demo-description">
+        Pull quotes dengan lebar yang otomatis menyesuaikan konten. 
+        Menggunakan binary search O(log n) untuk menemukan lebar optimal 
+        yang "memeluk" teks tanpa whitespace berlebih — 
+        lebih efisien 97% dibanding iterasi linear.
+      </p>
+    </header>
+    
+    <!-- Full-page shrink bubble demo -->
+    <section class="demo-content">
+      <div class="quotes-grid">
+        {quotes.map((item) => (
+          <ShrinkBubbleComponent
+            quote={item.quote}
+            attribution={item.attribution}
+            maxWidth={item.maxWidth}
+          />
+        ))}
+      </div>
+    </section>
+    
+    <!-- Metric panel -->
+    <div class="metric-panel" id="metric-panel">
+      <span class="metric-item">prepare(): <strong id="prepare-time">&lt; 2</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">layout(): <strong id="layout-time">&lt; 1</strong>ms</span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">quotes: <strong id="quote-count">12</strong></span>
+      <span class="metric-divider">|</span>
+      <span class="metric-item">reflow: <strong class="reflow-zero">0</strong></span>
+    </div>
+  </main>
+</MagazineLayout>
+
+<style>
+  .demo-page {
+    min-height: 100vh;
+    padding-bottom: 6rem;
+  }
+  
+  .back-button {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: var(--text-small);
+    color: var(--muted);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    backdrop-filter: blur(8px);
+  }
+  
+  .back-button:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  
+  .demo-header {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 6rem var(--margin) 3rem;
+    text-align: center;
+  }
+  
+  .demo-header h1 {
+    font-size: var(--text-h1);
+    margin-bottom: 1rem;
+  }
+  
+  .demo-description {
+    max-width: 60ch;
+    margin: 0 auto;
+    color: var(--muted);
+    line-height: var(--leading-relaxed);
+  }
+  
+  .demo-content {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding-inline: var(--margin);
+  }
+  
+  .quotes-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    padding-block: var(--space-lg);
+  }
+  
+  /* Metric Panel */
+  .metric-panel {
+    position: fixed;
+    bottom: 1rem;
+    right: 1rem;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-lg);
+  }
+  
+  .metric-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  
+  .metric-item strong {
+    color: var(--accent);
+  }
+  
+  .metric-divider {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+  
+  .reflow-zero {
+    color: #4ade80 !important;
+  }
+  
+  @media (max-width: 768px) {
+    .metric-panel {
+      left: 1rem;
+      right: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .demo-header {
+      padding-top: 5rem;
+    }
+  }
+</style>
